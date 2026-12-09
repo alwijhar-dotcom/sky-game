@@ -1,0 +1,727 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mystery Detective: The Counting Case</title>
+<meta name="claude:search" content="Game edukasi detektif berbasis web untuk belajar kaidah pencacahan: aturan penjumlahan dan perkalian, faktorial, permutasi, dan kombinasi. Pemain menjawab soal pilihan ganda di lima level, membuka petunjuk kasus, lalu menunjuk pelaku pencurian berlian di sebuah museum. Tampilan gelap hitam abu-abu merah dengan papan bukti, dokumen rahasia, dan efek suara. Mirip kuis matematika SMA bertema kasus kriminal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=Special+Elite&display=swap">
+<style>
+/* Layout: a dark investigation desk. Top bar for navigation, one "document" per screen, red used only for stamps, strings, and primary actions. Single dark look by choice. */
+:root{
+  --bg:#0b0a0b; --panel:#141214; --panel-2:#1b181b; --line:#2d292d;
+  --ash:#9d98a0; --text:#ebe7e3; --paper:#d5d0c7; --paper-ink:#1a1718; --paper-mute:#5b5551;
+  --blood:#d0152f; --blood-hi:#e8243f; --blood-lo:#7d0d1e; --blood-text:#ff5368; --ok:#6fb78d;
+  --f-display:'Oswald','Arial Narrow','Helvetica Neue',sans-serif;
+  --f-doc:'Special Elite','Courier New',monospace;
+  --f-body:'Source Sans 3','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font:400 16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 30%,transparent 40%,rgba(0,0,0,.55) 100%)}
+.shell{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 56px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-block:8px 14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:600 14px var(--f-display);letter-spacing:.22em;text-transform:uppercase;background:none;border:0;cursor:pointer;padding:6px 0}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--blood);box-shadow:0 0 12px var(--blood)}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nbtn{background:transparent;border:1px solid var(--line);color:var(--text);font:600 13px var(--f-display);letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;cursor:pointer;border-radius:2px}
+.nbtn:hover:not(:disabled){border-color:var(--ash)}
+.nbtn:disabled{opacity:.35;cursor:not-allowed}
+.nbtn[aria-pressed="false"]{color:var(--ash)}
+
+/* buttons */
+.btn{font:600 15px var(--f-display);letter-spacing:.14em;text-transform:uppercase;padding:13px 22px;border:1px solid var(--blood);background:var(--blood);color:#fff;cursor:pointer;border-radius:2px;transition:background .15s,transform .15s}
+.btn:hover:not(:disabled){background:var(--blood-hi);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--text);border-color:#4a444a}
+.btn.ghost:hover:not(:disabled){border-color:var(--ash);background:rgba(255,255,255,.04)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap}
+:is(.btn,.nbtn,.brand,.opt,.polaroid,.sus-card,.tab,.mclose):focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* title scene */
+.scene{position:relative;margin-top:18px;border:1px solid var(--line);overflow:hidden;background:#0a090a;min-height:min(640px,calc(100vh - 110px));display:grid;align-items:end}
+.room{position:absolute;inset:0;width:100%;height:100%}
+.flick{animation:flicker 5s infinite}
+.scene-copy{position:relative;display:grid;gap:18px;padding:clamp(20px,5vw,56px);padding-top:clamp(120px,24vw,260px);background:linear-gradient(180deg,rgba(8,7,8,0) 0%,rgba(8,7,8,.88) 38%,rgba(8,7,8,.97) 100%)}
+.kicker{font:400 13px var(--f-doc);letter-spacing:.12em;color:var(--blood-text);text-transform:uppercase}
+.logo{font:700 clamp(2.3rem,8.4vw,5.4rem)/.96 var(--f-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+.logo em{display:block;font-style:normal;color:var(--blood-hi)}
+.lede{max-width:56ch;font-size:clamp(17px,2.4vw,20px);color:#cfc9c5}
+.meta-row{display:flex;gap:8px 22px;flex-wrap:wrap;font:500 13px var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ash)}
+
+/* paper documents */
+.doc{position:relative;background:var(--paper);color:var(--paper-ink);font-family:var(--f-doc);padding:clamp(18px,4vw,36px);box-shadow:0 22px 44px rgba(0,0,0,.6);border-radius:2px;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 28px)}
+.doc-head{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font:400 12px var(--f-doc);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-mute);border-bottom:1px dashed #8b847a;padding-bottom:10px;margin-bottom:16px}
+.doc h2{font:600 clamp(1.5rem,4vw,2.2rem)/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.doc h3{font:600 clamp(1.2rem,3vw,1.6rem)/1.15 var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.doc p{font-size:clamp(16px,2.2vw,18px);line-height:1.6}
+.stamp{display:inline-block;font:700 clamp(1rem,3vw,1.5rem) var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:#b3122a;border:3px solid #b3122a;padding:6px 14px;transform:rotate(-6deg);mix-blend-mode:multiply;opacity:.92}
+.stamp.abs{position:absolute;top:18px;right:18px}
+.slam{animation:slam .5s cubic-bezier(.2,.8,.3,1) both}
+.facts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;margin:16px 0}
+.facts-row div{display:grid;gap:2px}
+.facts-row b{font:400 11px var(--f-doc);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-mute)}
+.typed{white-space:pre-line;min-height:12em}
+
+/* screens */
+.screen{display:grid;gap:22px;margin-top:22px}
+.screen-head{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.eyebrow{font:500 13px var(--f-display);letter-spacing:.24em;text-transform:uppercase;color:var(--blood-text)}
+.title-lg{font:700 clamp(1.8rem,5vw,3rem)/1.02 var(--f-display);text-transform:uppercase}
+.sub{color:var(--ash);max-width:60ch}
+.narrow{max-width:760px;width:100%;margin-inline:auto}
+
+/* hub */
+.hub{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:16px;min-width:0}
+.panel>h2{font:600 14px var(--f-display);letter-spacing:.22em;text-transform:uppercase;color:var(--ash);margin-bottom:12px}
+.missions{display:grid;gap:10px}
+.mission{display:grid;gap:4px;border:1px solid var(--line);background:var(--panel-2);padding:12px 14px}
+.mission.open{border-color:var(--blood)}
+.mission.locked{opacity:.45}
+.m-top{display:flex;justify-content:space-between;gap:8px;font:500 12px var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--ash)}
+.m-top .st{color:var(--blood-text)}
+.mission.done .m-top .st{color:var(--ok)}
+.mission h3{font:600 20px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.mission p{font-size:14px;color:var(--ash)}
+.mission .btn{margin-top:8px;justify-self:start;padding:9px 16px;font-size:13px}
+.diff{font:400 13px var(--f-doc);color:var(--ash);letter-spacing:.06em}
+.board{position:relative;background:#161316;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:16px 16px;border:1px solid var(--line);padding:clamp(14px,3vw,26px);display:grid;gap:26px;min-width:0;overflow:hidden}
+.threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.threads polyline{fill:none;stroke:var(--blood);stroke-width:1.4;vector-effect:non-scaling-stroke;opacity:.55}
+.board>*{position:relative}
+.board h2{font:600 14px var(--f-display);letter-spacing:.22em;text-transform:uppercase;color:var(--ash);margin-bottom:14px}
+.suspects{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:24px 16px}
+.polaroid{position:relative;background:#e3dfd7;color:#1a1718;padding:8px 8px 10px;border:0;cursor:pointer;text-align:left;transform:rotate(var(--rot,0deg));box-shadow:0 10px 20px rgba(0,0,0,.55);transition:transform .2s;min-width:0}
+.polaroid:hover{transform:rotate(0) translateY(-3px)}
+.photo{aspect-ratio:5/6;background:#111;overflow:hidden}
+.photo svg{display:block;width:100%;height:100%}
+.cap{font:400 13px/1.2 var(--f-doc);margin-top:8px;overflow-wrap:anywhere}
+.cap small{display:block;font-size:11px;color:#59534f;margin-top:2px}
+.pin{position:absolute;top:-7px;left:50%;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:var(--blood);box-shadow:inset -2px -2px 3px rgba(0,0,0,.4),0 2px 3px rgba(0,0,0,.5)}
+.polaroid.out .photo{filter:grayscale(1) brightness(.5)}
+.polaroid.out::after{content:"";position:absolute;inset:8px 8px 52px;pointer-events:none;background:linear-gradient(to top right,transparent calc(50% - 2px),var(--blood) calc(50% - 2px),var(--blood) calc(50% + 2px),transparent calc(50% + 2px)),linear-gradient(to bottom right,transparent calc(50% - 2px),var(--blood) calc(50% - 2px),var(--blood) calc(50% + 2px),transparent calc(50% + 2px))}
+.polaroid.out.anim::after{animation:drawx .6s .3s both}
+.tag-out{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-12deg);font:700 15px var(--f-display);letter-spacing:.18em;color:#fff;background:var(--blood);padding:2px 10px;white-space:nowrap}
+.polaroid.out.anim .tag-out{animation:slam .45s .7s both}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.note{position:relative;background:var(--paper);color:var(--paper-ink);padding:16px 14px 14px;font:400 14px/1.45 var(--f-doc);transform:rotate(var(--rot,0deg));box-shadow:0 8px 16px rgba(0,0,0,.5);min-width:0}
+.note::before{content:"";position:absolute;top:-8px;left:50%;width:56px;height:16px;margin-left:-28px;background:rgba(190,185,175,.55)}
+.note b{display:block;font:600 12px var(--f-display);letter-spacing:.18em;color:#9a0f24;text-transform:uppercase;margin-bottom:4px}
+.note.locked{background:transparent;border:1px dashed #4a444a;color:var(--ash);box-shadow:none}
+.note.locked::before{display:none}
+.note.locked b{color:var(--ash)}
+
+/* quiz */
+.hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:12px 16px}
+.hud-l{display:grid;gap:0}
+.hud-l .lv{font:500 12px var(--f-display);letter-spacing:.22em;color:var(--blood-text);text-transform:uppercase}
+.hud-l b{font:600 20px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.prog{display:flex;gap:4px}
+.seg{flex:1;height:6px;background:var(--line)}
+.seg.done{background:var(--blood)}
+.seg.cur{background:var(--ash)}
+.hud-r{display:flex;align-items:center;gap:16px}
+.score{font:500 12px var(--f-display);letter-spacing:.2em;color:var(--ash);text-transform:uppercase;display:grid;text-align:right}
+.score b{font:700 24px/1 var(--f-display);color:var(--text);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.lives{display:flex;gap:6px}
+.lives svg{width:26px;height:26px}
+.lives .gone{opacity:.25}
+.qdoc.shake{animation:shake .45s}
+.qdoc.pop{animation:pop .35s}
+.qdoc.enter{animation:docin .4s both}
+.qtext{font:400 clamp(18px,2.8vw,23px)/1.5 var(--f-doc)}
+.opts{display:grid;gap:10px;margin-top:22px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:rgba(255,255,255,.38);border:1.5px solid #8d867c;color:var(--paper-ink);font:600 clamp(16px,2.6vw,19px)/1.3 var(--f-body);padding:11px 14px;cursor:pointer;border-radius:2px;transition:background .15s,border-color .15s,transform .15s}
+.opt:hover:not(:disabled){background:#fff;border-color:var(--blood);transform:translateX(3px)}
+.opt:disabled{color:var(--paper-ink);cursor:default}
+.ltr{flex:none;width:32px;height:32px;display:grid;place-items:center;background:var(--paper-ink);color:var(--paper);font:600 15px var(--f-display);letter-spacing:.05em}
+.otx{min-width:0;overflow-wrap:anywhere}
+.opt.right{border-color:#2f7a52;background:rgba(111,183,141,.38)}
+.opt.right .ltr{background:#2f7a52;color:#fff}
+.opt.wrong{border-color:var(--blood);background:rgba(208,21,47,.2)}
+.opt.wrong .ltr{background:var(--blood);color:#fff}
+.opt.dim{opacity:.5}
+.mark{margin-left:auto;font:700 18px var(--f-body)}
+.fb{background:var(--panel);border:1px solid var(--line);padding:16px 18px;animation:docin .35s both}
+.fb.ok{border-color:#2f7a52}
+.fb.bad{border-color:var(--blood-lo)}
+.fb-h{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;font:600 14px var(--f-display);letter-spacing:.14em;text-transform:uppercase}
+.fb.ok .fb-h{color:var(--ok)}
+.fb.bad .fb-h{color:var(--blood-text)}
+.fb-h span{color:var(--text);letter-spacing:.02em;text-transform:none;font:600 16px var(--f-body)}
+.fb h4{margin:12px 0 4px;font:600 12px var(--f-display);letter-spacing:.2em;color:var(--ash);text-transform:uppercase}
+.fb p{font-size:17px}
+.q-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* level result and clue reveal */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:12px 14px;display:grid;gap:2px}
+.stat span{font:500 12px var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--ash)}
+.stat b{font:700 28px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.scan{position:relative;overflow:hidden;margin-top:10px}
+.reveal{animation:reveal 1.6s .5s linear both}
+.lens{position:absolute;top:50%;left:-12%;width:64px;height:64px;margin-top:-32px;border:3px solid #9a0f24;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.2),0 0 22px rgba(154,15,36,.5);animation:sweep 1.6s .5s linear both}
+.lens::after{content:"";position:absolute;right:-16px;bottom:-14px;width:20px;height:5px;background:#9a0f24;transform:rotate(45deg);transform-origin:left}
+.clue-stamp{margin-top:18px;animation:slam .5s 2.1s cubic-bezier(.2,.8,.3,1) both}
+.out-row{display:flex;gap:22px;flex-wrap:wrap}
+.out-row .polaroid{width:130px}
+.stars{font:400 22px var(--f-body);color:var(--blood-text);letter-spacing:.1em}
+
+/* accuse */
+.sus-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.sus-card{position:relative;display:grid;gap:10px;text-align:left;background:var(--panel);border:1.5px solid var(--line);padding:12px;cursor:pointer;min-width:0;border-radius:2px}
+.sus-card:hover{border-color:var(--ash)}
+.sus-card.sel{border-color:var(--blood);background:#1d1214}
+.sus-card.out{opacity:.62}
+.sus-top{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.sus-top .photo{width:72px;aspect-ratio:5/6}
+.sus-top h3{font:600 18px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.sus-top p{font-size:14px;color:var(--ash)}
+.sus-flag{font:500 12px var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--blood-text)}
+dl.facts{display:grid;gap:6px;margin:0}
+dl.facts div{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+dl.facts dt{color:var(--ash)}
+dl.facts dd{margin:0;font-weight:600;text-align:right}
+.alert{background:#1d1214;border:1px solid var(--blood-lo);padding:14px 16px;animation:docin .3s both}
+.alert b{color:var(--blood-text)}
+.clue-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.clue-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;font-size:15px;background:var(--panel);border:1px solid var(--line);padding:10px 12px}
+.clue-list b{font:600 13px var(--f-display);letter-spacing:.16em;color:var(--blood-text)}
+
+/* ending */
+.end{display:grid;gap:22px;justify-items:center;text-align:center;margin-top:34px}
+.end .stamp{font-size:clamp(2rem,9vw,4.4rem);border-width:5px;padding:10px 26px;mix-blend-mode:normal;color:var(--blood-hi);border-color:var(--blood-hi);background:rgba(208,21,47,.08)}
+.end h2{font:600 clamp(1.3rem,3.6vw,2rem)/1.25 var(--f-display);max-width:28ch;letter-spacing:.03em;text-wrap:balance}
+.end .doc{text-align:left;width:100%}
+.rank{font:700 clamp(1.4rem,4vw,2rem) var(--f-display);text-transform:uppercase;letter-spacing:.06em}
+
+/* modal */
+.mback{position:fixed;inset:0;z-index:50;background:rgba(5,4,5,.84);display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));animation:fade .2s both}
+.modal{display:flex;flex-direction:column;width:min(880px,100%);max-height:100%;background:var(--panel);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.modal.sm{width:min(520px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mhead h2{font:600 clamp(1.1rem,3vw,1.4rem) var(--f-display);text-transform:uppercase;letter-spacing:.08em}
+.mclose{background:transparent;border:1px solid var(--line);color:var(--text);width:38px;height:38px;cursor:pointer;font-size:18px;border-radius:2px}
+.mclose:hover{border-color:var(--ash)}
+.mbody{overflow:auto;padding:18px;min-width:0;display:grid;gap:16px;align-content:start}
+.mfoot{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--line)}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 18px 0;border-bottom:1px solid var(--line)}
+.tab{flex:none;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--ash);font:600 14px var(--f-display);letter-spacing:.12em;text-transform:uppercase;padding:10px 12px;cursor:pointer}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--blood)}
+.kw{display:flex;gap:8px;flex-wrap:wrap}
+.kw span{font:400 13px var(--f-doc);border:1px solid #4a444a;padding:3px 10px;color:#cfc9c5}
+.formula{font:400 clamp(1.1rem,3.4vw,1.6rem)/1.5 var(--f-doc);background:#0e0c0e;border:1px solid var(--blood-lo);padding:14px 16px;overflow-x:auto}
+.formula small{display:block;font:400 13px var(--f-body);color:var(--ash);margin-top:6px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .25em;text-align:center}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .3em}
+.frac>span:last-child{padding:0 .3em}
+.mbody h3{font:600 13px var(--f-display);letter-spacing:.2em;text-transform:uppercase;color:var(--blood-text)}
+.mbody p,.mbody li{font-size:17px}
+.mbody ul,.mbody ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.ex{border:1px solid var(--line);background:var(--panel-2);padding:14px 16px;display:grid;gap:8px}
+.ex .q{font:400 16px/1.5 var(--f-doc)}
+.ex summary{cursor:pointer;font:600 13px var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--blood-text)}
+.ex details p{margin-top:8px;color:#d8d2ce}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font:600 12px var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ash);background:var(--panel-2)}
+.dos{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+.dos .photo{width:150px}
+.flash{position:fixed;inset:0;z-index:40;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(208,21,47,.55));opacity:0}
+.flash.go{animation:flash .55s}
+
+@keyframes flicker{0%,100%{opacity:1}46%{opacity:.95}48%{opacity:.65}52%{opacity:.98}78%{opacity:.88}}
+@keyframes slam{0%{transform:scale(2.4) rotate(-14deg);opacity:0}60%{transform:scale(.94) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:.92}}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sweep{from{left:-12%;opacity:1}to{left:104%;opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.015)}100%{transform:scale(1)}}
+@keyframes docin{from{opacity:0;transform:translateY(22px) rotate(1.2deg)}to{opacity:1;transform:none}}
+@keyframes drawx{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+@media (max-width:860px){
+  .hub{grid-template-columns:minmax(0,1fr)}
+  .hud{grid-template-columns:minmax(0,1fr) auto}
+  .hud .prog{grid-column:1/-1;order:3}
+}
+@media (max-width:520px){
+  .dos{grid-template-columns:minmax(0,1fr)}
+  .dos .photo{width:120px}
+  .stamp.abs{position:static;margin-bottom:12px}
+  .nav{width:100%}
+  .nbtn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="avBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#413b40"/><stop offset="1" stop-color="#1c191b"/></linearGradient>
+</defs></svg>
+<div class="vignette" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="shell">
+  <header class="topbar">
+    <button class="brand" data-action="nav" data-to="title" aria-label="Menu utama"><i></i>The Counting Case</button>
+    <nav class="nav" aria-label="Navigasi">
+      <button class="nbtn" id="nb-hub" data-action="nav" data-to="hub">Papan Bukti</button>
+      <button class="nbtn" data-action="materi" data-tab="jumlah">Materi</button>
+      <button class="nbtn" id="nb-snd" data-action="sound" aria-pressed="true">Suara: Hidup</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="modal"></div>
+
+<script>
+/*DATA_START*/
+const LEVELS=[
+{n:1,name:'The First Clue',topic:'Aturan Penjumlahan dan Perkalian',tab:'jumlah',base:10,diff:1,label:'Mudah',
+ formula:'Atau: m + n   |   Dan, lalu: m × n',
+ brief:'Secarik kertas di pintu servis berisi pola pilihan jalur. Hitung semua kemungkinan dengan benar untuk tahu siapa yang bisa lewat di sana.',
+ clue:{t:'Kartu akses staf',d:'Sistem pintu mencatat pintu servis dibuka dengan kartu akses staf. Tamu undangan dan pengunjung tidak pernah diberi kartu itu.'},
+ elim:['vikram'],
+ qs:[
+ {id:'1-1',q:'Seorang detektif memiliki 3 pilihan pintu masuk dan 4 pilihan pintu keluar. Berapa banyak kemungkinan pasangan pintu masuk dan keluar?',o:['7','12','16','24'],a:1,e:'Memilih pintu masuk dan pintu keluar dilakukan berurutan, jadi pakai aturan perkalian: 3 × 4 = 12 pasangan. Angka 7 muncul jika kamu menjumlahkan, padahal detektif memilih keduanya, bukan salah satu.'},
+ {id:'1-2',q:'Untuk menuju museum, detektif dapat memilih salah satu dari 4 rute bus atau 3 rute kereta. Berapa banyak pilihan perjalanan?',o:['7','12','10','14'],a:0,e:'Detektif hanya memilih salah satu jenis kendaraan, dan kedua pilihan tidak terjadi bersamaan. Pakai aturan penjumlahan: 4 + 3 = 7 pilihan.'},
+ {id:'1-3',q:'Detektif menyiapkan penyamaran dari 3 jaket, 2 topi, dan 4 kacamata. Berapa banyak penampilan berbeda jika ia memakai satu jaket, satu topi, dan satu kacamata?',o:['9','14','24','12'],a:2,e:'Jaket, topi, dan kacamata dipilih berurutan, jadi dikalikan: 3 × 2 × 4 = 24 penampilan.'},
+ {id:'1-4',q:'Kunci loker bukti terdiri dari 1 huruf dari {A, B, C, D, E} diikuti 1 angka dari {1, 2, 3, 4, 5, 6}. Berapa banyak kunci yang mungkin?',o:['30','11','25','36'],a:0,e:'Huruf dipilih lalu angka dipilih, jadi dikalikan: 5 × 6 = 30 kunci. Angka 11 adalah hasil menjumlahkan, itu keliru karena kuncinya memuat huruf dan angka sekaligus.'},
+ {id:'1-5',q:'Dari rumah ke museum ada 2 jalan tol atau 3 jalan biasa. Dari museum ke kantor polisi ada 2 jalan. Berapa banyak cara pergi dari rumah ke kantor polisi lewat museum?',o:['12','7','15','10'],a:3,e:'Tahap pertama memilih salah satu: tol atau jalan biasa, jadi 2 + 3 = 5 cara. Tahap kedua ada 2 jalan. Kedua tahap berurutan, jadi 5 × 2 = 10 cara.'}
+ ]},
+{n:2,name:'The Secret Code',topic:'Faktorial',tab:'faktorial',base:15,diff:2,label:'Menengah',
+ formula:'n! = n × (n−1) × (n−2) × … × 2 × 1',
+ brief:'Brankas dikunci dengan kode yang disusun dari bilangan faktorial. Sederhanakan setiap bentuk untuk membaca pesan pelaku.',
+ clue:{t:'Kode brankas',d:'Brankas dibuka dengan kode enam digit. Hanya tiga orang yang mengetahuinya: Kurator, Kepala Keamanan, dan Restorator.'},
+ elim:['rendra','mira'],
+ qs:[
+ {id:'2-1',q:'Berapakah nilai dari 5!?',o:['25','60','120','720'],a:2,e:'5! = 5 × 4 × 3 × 2 × 1 = 120. Angka 25 adalah 5 × 5, sedangkan 720 adalah 6!.'},
+ {id:'2-2',q:'Tentukan nilai dari 7! / 5!',o:['42','2','35','210'],a:0,e:'7! = 7 × 6 × 5!, sehingga 7!/5! = (7 × 6 × 5!) / 5! = 7 × 6 = 42. Tidak perlu menghitung 7! dan 5! sampai habis.'},
+ {id:'2-3',q:'Museum memiliki 4 lukisan berbeda yang akan dipajang berjejer pada satu dinding. Berapa banyak susunan yang mungkin?',o:['16','24','12','4'],a:1,e:'Menyusun 4 benda berbeda dalam satu baris berarti 4! = 4 × 3 × 2 × 1 = 24 susunan.'},
+ {id:'2-4',q:'Berapakah nilai dari 3! + 4!?',o:['144','36','24','30'],a:3,e:'3! = 6 dan 4! = 24, jadi 3! + 4! = 6 + 24 = 30. Jangan keliru dengan 3! × 4! = 144, atau menganggapnya 7!.'},
+ {id:'2-5',q:'Jika (n + 1)! / (n − 1)! = 20, berapakah nilai n?',o:['3','5','4','6'],a:2,e:'(n + 1)! = (n + 1) × n × (n − 1)!, sehingga hasil bagi menjadi (n + 1) × n = 20. Bilangan berurutan yang hasil kalinya 20 adalah 4 dan 5, jadi n = 4.'}
+ ]},
+{n:3,name:'The Suspect List',topic:'Permutasi',tab:'permutasi',base:20,diff:3,label:'Sedang',
+ formula:'P(n, r) = n! / (n − r)!',
+ brief:'Daftar tersangka harus diperiksa satu per satu. Urutan pemeriksaan menentukan hasil, jadi hitung semua susunannya.',
+ clue:{t:'Rekaman kamera lorong timur',d:'Kamera lorong timur merekam sosok perempuan bermasker membawa tas jinjing keluar dari ruang pamer pukul 00.21.'},
+ elim:['bram'],
+ qs:[
+ {id:'3-1',q:'Dari 6 orang tersangka, akan dipilih 3 orang untuk diperiksa secara berurutan. Berapa banyak susunannya?',o:['20','120','216','720'],a:1,e:'Pemeriksaan berurutan, jadi urutan penting: permutasi. P(6, 3) = 6! / 3! = 6 × 5 × 4 = 120 susunan.'},
+ {id:'3-2',q:'Sebuah kode terdiri dari 3 angka berbeda yang dipilih dari angka 1 sampai 5. Berapa banyak kode yang dapat dibuat?',o:['10','125','120','60'],a:3,e:'Angka harus berbeda dan urutan penting (kode 123 berbeda dengan 321). P(5, 3) = 5 × 4 × 3 = 60 kode. Angka 125 muncul jika angka boleh berulang (5 × 5 × 5).'},
+ {id:'3-3',q:'Berapa banyak susunan huruf yang berbeda dari kata MALAM?',o:['120','60','30','10'],a:2,e:'MALAM punya 5 huruf, dengan huruf M muncul 2 kali dan huruf A muncul 2 kali. Permutasi unsur yang sama: 5! / (2! × 2!) = 120 / 4 = 30 susunan.'},
+ {id:'3-4',q:'Dari 7 saksi dipilih 3 orang untuk menduduki jabatan berbeda: ketua, sekretaris, dan bendahara. Berapa banyak susunan pengurus yang mungkin?',o:['35','210','343','840'],a:1,e:'Jabatan berbeda berarti urutan penting. P(7, 3) = 7 × 6 × 5 = 210 susunan. Bandingkan dengan C(7, 3) = 35 yang tidak memperhatikan jabatan.'},
+ {id:'3-5',q:'Lima foto tersangka dipajang berjejer. Dua foto tertentu harus selalu bersebelahan. Berapa banyak susunan yang mungkin?',o:['96','24','120','48'],a:3,e:'Anggap dua foto yang harus bersebelahan sebagai satu paket. Ada 4 unit yang disusun: 4! = 24. Di dalam paket, kedua foto bisa bertukar tempat: 2! = 2. Total 24 × 2 = 48 susunan.'}
+ ]},
+{n:4,name:'The Hidden Evidence',topic:'Kombinasi',tab:'kombinasi',base:25,diff:4,label:'Sulit',
+ formula:'C(n, r) = n! / (r! × (n − r)!)',
+ brief:'Barang bukti tersembunyi di antara banyak benda. Kamu hanya perlu memilih, tanpa peduli urutan. Hitung banyaknya pilihan yang mungkin.',
+ clue:{t:'Hasil laboratorium forensik',d:'Laboratorium menemukan serpihan pigmen dan sisa pelarut di dasar vitrin. Bahan itu hanya dipakai di ruang restorasi.'},
+ elim:['sinta'],
+ qs:[
+ {id:'4-1',q:'Dari 8 orang saksi, akan dipilih 3 orang untuk diwawancarai tanpa memperhatikan urutan. Berapa banyak cara memilihnya?',o:['24','56','336','112'],a:1,e:'Urutan tidak penting, jadi kombinasi. C(8, 3) = 8! / (3! × 5!) = (8 × 7 × 6) / (3 × 2 × 1) = 56 cara. Angka 336 adalah P(8, 3), yaitu 56 × 3!.'},
+ {id:'4-2',q:'Dari 10 sidik jari yang ditemukan, dipilih 2 sidik jari untuk dibandingkan. Berapa banyak pasangan yang mungkin?',o:['90','20','45','100'],a:2,e:'Membandingkan sidik jari A dengan B sama saja dengan B dengan A, jadi urutan tidak penting. C(10, 2) = (10 × 9) / (2 × 1) = 45 pasangan.'},
+ {id:'4-3',q:'Dari 5 petugas pria dan 4 petugas wanita, akan dibentuk tim 3 orang yang terdiri dari 2 pria dan 1 wanita. Berapa banyak tim yang dapat dibentuk?',o:['40','20','84','36'],a:0,e:'Pilih 2 pria dari 5: C(5, 2) = 10. Pilih 1 wanita dari 4: C(4, 1) = 4. Kedua pemilihan dilakukan berurutan, jadi dikalikan: 10 × 4 = 40 tim.'},
+ {id:'4-4',q:'Dari 7 petugas, dipilih 4 orang untuk berjaga di museum. Berapa banyak cara memilihnya?',o:['28','840','21','35'],a:3,e:'Urutan tidak penting. C(7, 4) = C(7, 3) karena memilih 4 yang berjaga sama dengan memilih 3 yang tidak. C(7, 3) = (7 × 6 × 5) / (3 × 2 × 1) = 35 cara.'},
+ {id:'4-5',q:'Dari 9 orang (4 polisi dan 5 warga sipil) akan dipilih 3 orang untuk tim penyelidik, dengan syarat minimal 1 polisi. Berapa banyak tim yang mungkin?',o:['74','84','10','64'],a:0,e:'Hitung semua tim lalu kurangi tim tanpa polisi. Semua tim: C(9, 3) = 84. Tim tanpa polisi (semuanya sipil): C(5, 3) = 10. Jadi 84 − 10 = 74 tim.'}
+ ]},
+{n:5,name:'Final Investigation',topic:'Campuran semua materi',tab:'ringkasan',base:30,diff:5,label:'Sangat sulit',
+ formula:'Pilih rumus yang sesuai: jumlah, kali, faktorial, permutasi, atau kombinasi',
+ brief:'Ini penyelidikan terakhir. Soal bercampur dari semua materi. Tentukan dulu apakah urutan penting, lalu pilih rumus yang tepat.',
+ clue:{t:'Catatan pintu servis',d:'Kartu staf yang terakhir dipakai di pintu servis tercatat pukul 23.47, tiga puluh menit sebelum alarm dimatikan. Pemilik kartu itu mengetahui kode brankas dan bekerja di ruang restorasi.'},
+ elim:[],
+ qs:[
+ {id:'5-1',q:'Pelaku masuk lewat salah satu dari 3 jendela atau 2 pintu, lalu menuju ruang brankas melalui salah satu dari 4 lorong. Berapa banyak jalur yang mungkin?',o:['20','24','9','14'],a:0,e:'Masuk: 3 jendela atau 2 pintu, jadi 3 + 2 = 5 cara. Setelah itu memilih lorong, jadi dikalikan 4: 5 × 4 = 20 jalur.'},
+ {id:'5-2',q:'Tentukan nilai dari 8! / (6! × 2!).',o:['56','28','14','8'],a:1,e:'8! = 8 × 7 × 6!, sehingga 8! / (6! × 2!) = (8 × 7) / (2 × 1) = 28.'},
+ {id:'5-3',q:'Dari 8 petugas akan dipilih seorang ketua, seorang wakil, dan seorang sekretaris. Berapa banyak susunan pengurus yang mungkin?',o:['56','24','336','512'],a:2,e:'Jabatan berbeda berarti urutan penting: permutasi. P(8, 3) = 8 × 7 × 6 = 336 susunan.'},
+ {id:'5-4',q:'Dari 9 saksi akan dipilih 4 orang untuk dimintai keterangan bersama, tanpa memperhatikan urutan. Berapa banyak cara memilihnya?',o:['3024','63','126','36'],a:2,e:'Tanpa urutan, jadi kombinasi. C(9, 4) = (9 × 8 × 7 × 6) / (4 × 3 × 2 × 1) = 3024 / 24 = 126. Angka 3024 adalah P(9, 4).'},
+ {id:'5-5',q:'Kode alarm terdiri dari 3 angka berbeda yang dipilih dari angka 0 sampai 9. Berapa banyak kode yang mungkin?',o:['1000','504','360','720'],a:3,e:'Angka berbeda dan urutan penting: P(10, 3) = 10 × 9 × 8 = 720 kode. Angka 1000 muncul jika angka boleh berulang (10 × 10 × 10).'},
+ {id:'5-6',q:'Dari 5 saksi, berapa selisih antara banyaknya cara memilih ketua dan wakil (urutan penting) dengan banyaknya cara memilih 2 saksi sebagai pasangan wawancara (urutan tidak penting)?',o:['20','10','30','5'],a:1,e:'Ketua dan wakil: P(5, 2) = 5 × 4 = 20. Pasangan wawancara: C(5, 2) = 20 / 2 = 10. Selisihnya 20 − 10 = 10.'}
+ ]}
+];
+/*DATA_END*/
+
+const PERFECT=20, PENALTY=25, culprit='laras';
+const SUSPECTS=[
+{id:'bram',name:'Bram Kusumo',role:'Kurator Museum',age:52,gender:'Pria',card:true,code:true,lab:false,desc:'Mengenal setiap koleksi. Pernah berselisih dengan manajemen soal anggaran pengamanan.',why:'Laki-laki, sedangkan kamera merekam sosok perempuan.',rot:-2,look:{skin:'#c2b3a4',cloth:'#2a2a30',hair:'short',hairC:'#6d6a6c',glasses:true,tie:true}},
+{id:'sinta',name:'Sinta Wardhani',role:'Kepala Keamanan',age:41,gender:'Wanita',card:true,code:true,lab:false,desc:'Mengatur jadwal jaga dan sistem alarm museum.',why:'Tidak bekerja dengan pigmen dan pelarut kimia.',rot:2,look:{skin:'#b9a898',cloth:'#242428',hair:'bob',hairC:'#1d1b1c'}},
+{id:'rendra',name:'Rendra Pratama',role:'Penjaga Malam',age:36,gender:'Pria',card:true,code:false,desc:'Berkeliling setiap dua jam. Tidak diberi akses ke brankas.',why:'Tidak mengetahui kode brankas.',rot:-1,look:{skin:'#a89684',cloth:'#2f3338',hair:'cap'}},
+{id:'laras',name:'Laras Maheswari',role:'Restorator Lukisan',age:34,gender:'Wanita',card:true,code:true,lab:true,desc:'Bekerja di ruang restorasi dengan pigmen dan pelarut. Sering lembur sampai larut.',why:'',rot:3,look:{skin:'#c6b7a8',cloth:'#2b2a2e',hair:'long',hairC:'#231f21',glasses:true}},
+{id:'vikram',name:'Vikram Anand',role:'Kolektor Tamu',age:48,gender:'Pria',card:false,code:false,lab:false,desc:'Tamu undangan pameran khusus. Dikenal sangat ingin memiliki Bintang Merah.',why:'Tidak memegang kartu staf, jadi tidak bisa membuka pintu servis.',rot:-3,look:{skin:'#b09e8c',cloth:'#1d1d22',hair:'slick',hairC:'#4a4748',mustache:true}},
+{id:'mira',name:'Mira Salsabila',role:'Pemandu Wisata',age:27,gender:'Wanita',card:true,code:false,lab:false,desc:'Memandu rombongan pengunjung siang hari. Memegang kartu staf dengan akses terbatas.',why:'Tidak mengetahui kode brankas.',rot:1,look:{skin:'#bdac9b',cloth:'#33262a',hair:'pony',hairC:'#2e2527',scarf:true}}
+];
+const sus=id=>SUSPECTS.find(s=>s.id===id);
+
+const MATERI=[
+{id:'jumlah',tab:'Penjumlahan',title:'Aturan Penjumlahan',kw:['atau','memilih salah satu','tidak terjadi bersamaan'],
+ formula:'n(A atau B) = m + n',
+ note:'m = banyak cara kejadian A, n = banyak cara kejadian B',
+ explain:'Pakai aturan ini ketika kamu hanya akan melakukan <b>satu</b> dari beberapa kemungkinan. Jika kejadian pertama dapat terjadi dengan <b>m</b> cara dan kejadian kedua dengan <b>n</b> cara, dan keduanya tidak terjadi bersamaan, maka banyaknya cara untuk kejadian pertama atau kedua adalah <b>m + n</b>. Bayangkan detektif yang memilih salah satu jalur masuk: jalur dari kelompok berbeda dijumlahkan.',
+ ex:[
+  {q:'Detektif dapat menuju lokasi kejadian dengan 3 rute bus atau 2 rute kereta. Berapa banyak pilihan rute?',s:'Detektif hanya memilih satu jenis kendaraan, jadi pilihannya dijumlahkan. 3 + 2 = 5 pilihan rute.'},
+  {q:'Di rak bukti ada 6 map biru dan 4 map merah. Detektif mengambil satu map saja. Berapa banyak pilihannya?',s:'Mengambil satu map berarti memilih biru atau merah. 6 + 4 = 10 pilihan.'}]},
+{id:'kali',tab:'Perkalian',title:'Aturan Perkalian',kw:['dan','lalu','berurutan','tahap'],
+ formula:'n = m × n × p × …',
+ note:'setiap tahap punya banyak cara sendiri, semuanya harus dilakukan',
+ explain:'Pakai aturan ini ketika kegiatan dilakukan <b>berurutan</b>, tahap demi tahap. Jika tahap pertama dapat dilakukan dengan <b>m</b> cara dan tahap kedua dengan <b>n</b> cara, maka seluruhnya ada <b>m × n</b> cara. Aturan ini bisa diperpanjang untuk tiga tahap atau lebih. Kata kunci yang sering muncul: dan, lalu, kemudian.',
+ ex:[
+  {q:'Seorang detektif punya 3 jaket dan 2 topi. Berapa banyak penampilan yang berbeda?',s:'Jaket dipilih, lalu topi dipilih. Dua tahap berurutan, jadi dikalikan: 3 × 2 = 6 penampilan.'},
+  {q:'Kode loker terdiri dari 1 huruf dari {A, B, C} diikuti 1 angka dari {1, 2, 3, 4}. Berapa banyak kode?',s:'Huruf dipilih lalu angka dipilih. 3 × 4 = 12 kode.'}]},
+{id:'faktorial',tab:'Faktorial',title:'Faktorial',kw:['n!','perkalian berurutan','hingga 1'],
+ formula:'n! = n × (n − 1) × (n − 2) × … × 2 × 1',
+ note:'0! = 1 dan 1! = 1. Juga berlaku n! = n × (n − 1)!',
+ explain:'Faktorial dari <b>n</b> adalah hasil kali bilangan bulat positif dari <b>n</b> turun satu per satu sampai 1. Faktorial muncul ketika menyusun n benda berbeda dalam satu baris: banyak susunannya n!. Nilai yang perlu diingat: 1! = 1, 2! = 2, 3! = 6, 4! = 24, 5! = 120, 6! = 720, 7! = 5040. Untuk membagi faktorial, coret bagian yang sama: 7!/5! = 7 × 6 × 5!/5! = 42.',
+ ex:[
+  {q:'Hitunglah 6! / 4!.',s:'6! = 6 × 5 × 4!, jadi 6!/4! = 6 × 5 = 30.'},
+  {q:'Empat foto berbeda dipajang berjejer. Berapa banyak susunannya?',s:'Menyusun 4 benda berbeda berarti 4! = 4 × 3 × 2 × 1 = 24 susunan.'}]},
+{id:'permutasi',tab:'Permutasi',title:'Permutasi',kw:['urutan penting','susunan','jabatan berbeda','kode'],
+ formula:'P(n, r) = <span class="frac"><span>n!</span><span>(n − r)!</span></span>',
+ note:'Permutasi n unsur seluruhnya = n!. Unsur ada yang sama: n! / (k₁! × k₂! × …)',
+ explain:'Permutasi menghitung banyaknya susunan r unsur yang dipilih dari n unsur, dengan <b>memperhatikan urutan</b>. Jika urutan diubah dan hasilnya dianggap berbeda (seperti kode 123 dan 321, atau ketua dan wakil), pakai permutasi. Jika ada unsur yang sama, bagi dengan faktorial banyaknya unsur yang sama itu. Contoh: huruf pada kata KAKI ada 4 dengan K muncul 2 kali, jadi susunannya 4!/2! = 12.',
+ ex:[
+  {q:'Dari 5 tersangka, 2 orang diperiksa secara berurutan. Berapa banyak susunannya?',s:'Urutan penting. P(5, 2) = 5! / 3! = 5 × 4 = 20 susunan.'},
+  {q:'Berapa banyak susunan huruf berbeda dari kata KAKI?',s:'Ada 4 huruf, K muncul 2 kali. 4! / 2! = 24 / 2 = 12 susunan.'}]},
+{id:'kombinasi',tab:'Kombinasi',title:'Kombinasi',kw:['memilih','urutan tidak penting','tim','kelompok'],
+ formula:'C(n, r) = <span class="frac"><span>n!</span><span>r! × (n − r)!</span></span>',
+ note:'C(n, r) = C(n, n − r) dan P(n, r) = C(n, r) × r!',
+ explain:'Kombinasi menghitung banyaknya cara <b>memilih</b> r unsur dari n unsur tanpa memperhatikan urutan. Memilih A lalu B sama saja dengan memilih B lalu A. Pakai kombinasi untuk membentuk tim, memilih panitia, atau mengambil beberapa benda sekaligus. Karena urutan diabaikan, hasil kombinasi selalu lebih kecil atau sama dengan permutasi, yaitu permutasi dibagi r!.',
+ ex:[
+  {q:'Dari 6 orang, dipilih 2 orang untuk diperiksa bersama. Berapa banyak cara memilihnya?',s:'Urutan tidak penting. C(6, 2) = (6 × 5) / (2 × 1) = 15 cara.'},
+  {q:'Dari 4 pria dan 3 wanita dibentuk tim 3 orang yang terdiri dari 2 pria dan 1 wanita. Berapa banyak tim?',s:'Pilih 2 pria: C(4, 2) = 6. Pilih 1 wanita: C(3, 1) = 3. Berurutan, jadi 6 × 3 = 18 tim.'}]}
+];
+
+/* helpers */
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s);
+const letters=['A','B','C','D'];
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const totalQ=LEVELS.reduce((s,l)=>s+l.qs.length,0);
+const maxScore=LEVELS.reduce((s,l)=>s+l.base*l.qs.length+PERFECT,0);
+const yn=v=>v?'Ya':'Tidak';
+const app=$('#app'), modalRoot=$('#modal');
+
+/* sound */
+const Snd={ctx:null,master:null,on:true,amb:false,
+ init(){try{
+  if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=this.on?0.9:0;this.master.connect(this.ctx.destination)}
+  if(this.ctx.state==='suspended')this.ctx.resume();
+  if(!this.amb){this.amb=true;this.ambient()}
+ }catch(e){}},
+ ready(){return !!this.ctx&&this.on},
+ set(on){this.on=on;try{if(this.master)this.master.gain.setTargetAtTime(on?0.9:0,this.ctx.currentTime,0.05)}catch(e){}try{localStorage.setItem('mdcc-snd',on?'1':'0')}catch(e){}},
+ tone(f,d=.2,type='sine',v=.15,t0=0,to=null){if(!this.ready())return;try{const c=this.ctx,t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+0.05)}catch(e){}},
+ noise(d=.3,v=.2,fc=800,t0=0){if(!this.ready())return;try{const c=this.ctx,n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=fc;const g=c.createGain(),t=c.currentTime+t0;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(this.master);s.start(t)}catch(e){}},
+ ambient(){try{const c=this.ctx,g=c.createGain();g.gain.value=0.045;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;lp.Q.value=4;[55,55.6,82.4].forEach(f=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start()});const lfo=c.createOscillator();lfo.frequency.value=.07;const lg=c.createGain();lg.gain.value=90;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();lp.connect(g);g.connect(this.master)}catch(e){}},
+ click(){this.tone(520,.05,'square',.04)},
+ tick(){this.tone(1500+Math.random()*300,.015,'square',.022)},
+ good(){this.tone(523,.18,'sine',.16);this.tone(784,.32,'sine',.16,.12)},
+ bad(){this.tone(150,.35,'sawtooth',.12,0,70);this.noise(.2,.08,300)},
+ stamp(){this.noise(.18,.3,200);this.tone(70,.25,'sine',.35,0,40)},
+ clue(){[110,130.8,155.6].forEach((f,i)=>this.tone(f,1.6,'triangle',.1,i*.05));this.noise(.7,.05,3000,.1);this.tone(1318,.9,'sine',.05,.6)},
+ fail(){[330,262,196,147].forEach((f,i)=>this.tone(f,.4,'sawtooth',.08,i*.22))},
+ win(){[392,494,587,784,988].forEach((f,i)=>this.tone(f,.55,'triangle',.12,i*.14))}
+};
+try{Snd.on=localStorage.getItem('mdcc-snd')!=='0'}catch(e){}
+
+/* state */
+const fresh=()=>({screen:'title',started:false,level:1,unlocked:1,done:[],lvScore:{},stars:{},score:0,lvStart:0,lives:3,qi:0,lvWrong:0,lvRight:0,cur:null,clues:[],elim:[],pick:null,wrongAcc:0,msg:'',right:0,tried:0,bonus:0,fresh:false});
+let state=fresh();
+
+/* avatars */
+function avatar(s){
+ const L=s.look,sk=L.skin,hc=L.hairC||'#222';let h='';
+ h+='<svg viewBox="0 0 100 120" role="img" aria-label="Foto '+E(s.name)+'"><rect width="100" height="120" fill="url(#avBg)"/>';
+ if(L.hair==='long')h+='<path d="M27 44C25 18 75 18 73 44L77 100L23 100Z" fill="'+hc+'"/>';
+ if(L.hair==='pony')h+='<circle cx="74" cy="48" r="8" fill="'+hc+'"/>';
+ h+='<path d="M8 120C8 92 30 84 50 84C70 84 92 92 92 120Z" fill="'+L.cloth+'"/>';
+ h+='<path d="M39 84L50 101L61 84Z" fill="#cfcac2"/>';
+ if(L.tie)h+='<path d="M47 90L53 90L55 106L50 112L45 106Z" fill="#d0152f"/>';
+ if(L.scarf)h+='<path d="M36 84Q50 96 64 84L66 94Q50 108 34 94Z" fill="#d0152f"/>';
+ h+='<rect x="43" y="66" width="14" height="20" fill="'+sk+'" opacity=".9"/>';
+ h+='<ellipse cx="50" cy="50" rx="19" ry="23" fill="'+sk+'"/>';
+ if(L.hair==='short')h+='<path d="M30 46C28 22 72 22 70 46C66 36 58 31 50 31C42 31 34 36 30 46Z" fill="'+hc+'"/>';
+ if(L.hair==='slick')h+='<path d="M30 44C30 22 70 22 70 44C64 34 40 32 30 44Z" fill="'+hc+'"/>';
+ if(L.hair==='bob')h+='<path d="M28 62C24 18 76 18 72 62L66 62C67 40 60 32 50 32C40 32 33 40 34 62Z" fill="'+hc+'"/>';
+ if(L.hair==='long')h+='<path d="M29 56C26 20 74 20 71 56L66 56C66 38 60 31 50 31C40 31 34 38 34 56Z" fill="'+hc+'"/>';
+ if(L.hair==='pony')h+='<path d="M30 46C28 22 72 22 70 46C66 36 58 31 50 31C42 31 34 36 30 46Z" fill="'+hc+'"/>';
+ if(L.hair==='cap')h+='<path d="M29 42C29 20 71 20 71 42Z" fill="#232427"/><rect x="28" y="39" width="44" height="5" fill="#232427"/><rect x="48" y="40" width="30" height="4" fill="#17181a"/><circle cx="50" cy="31" r="3" fill="#d0152f"/>';
+ h+='<ellipse cx="42" cy="52" rx="1.9" ry="2.2" fill="#111"/><ellipse cx="58" cy="52" rx="1.9" ry="2.2" fill="#111"/>';
+ if(L.glasses)h+='<g fill="none" stroke="#111" stroke-width="1.5"><circle cx="42" cy="52" r="6"/><circle cx="58" cy="52" r="6"/><path d="M48 52H52"/></g>';
+ if(L.mustache)h+='<path d="M41 62Q50 57 59 62Q50 65 41 62Z" fill="#1c1a1b"/>';
+ h+='<path d="M45 67Q50 69 55 67" stroke="#3a2a2a" stroke-width="1.5" fill="none"/></svg>';
+ return h;
+}
+function polaroid(s,opts){opts=opts||{};const out=state.elim.includes(s.id);
+ return '<button class="polaroid'+(out?' out':'')+(opts.anim&&out?' anim':'')+'" style="--rot:'+(s.rot||0)+'deg" data-action="dossier" data-id="'+s.id+'" aria-label="Lihat berkas '+E(s.name)+(out?', sudah dicoret':'')+'"><span class="pin"></span><div class="photo">'+avatar(s)+'</div><div class="cap">'+E(s.name)+'<small>'+E(s.role)+'</small></div>'+(out?'<span class="tag-out">DICORET</span>':'')+'</button>';
+}
+function facts(s){return '<dl class="facts"><div><dt>Jenis kelamin</dt><dd>'+s.gender+'</dd></div><div><dt>Kartu akses staf</dt><dd>'+yn(s.card)+'</dd></div><div><dt>Tahu kode brankas</dt><dd>'+yn(s.code)+'</dd></div><div><dt>Kerja dengan pigmen dan pelarut</dt><dd>'+yn(s.lab)+'</dd></div></dl>'}
+
+/* title room art */
+function roomSVG(){
+ const pol=[[30,40,-4],[160,70,3],[300,34,-2],[430,80,4],[70,182,2],[270,196,-3]];
+ let s='<svg class="room" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'
+ +'<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c191c"/><stop offset="1" stop-color="#0a090a"/></linearGradient>'
+ +'<radialGradient id="cone" cx="50%" cy="0%" r="95%"><stop offset="0" stop-color="#ffd7a1" stop-opacity=".5"/><stop offset="1" stop-color="#ffd7a1" stop-opacity="0"/></radialGradient>'
+ +'<linearGradient id="blind" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb4d0" stop-opacity=".26"/><stop offset="1" stop-color="#9fb4d0" stop-opacity="0"/></linearGradient></defs>'
+ +'<rect width="1000" height="560" fill="url(#wl)"/>'
+ +'<g transform="translate(36 50)"><rect width="170" height="250" fill="#10151c" stroke="#2b2629" stroke-width="6"/>';
+ for(let i=0;i<9;i++)s+='<rect y="'+(14+i*26)+'" width="170" height="10" fill="url(#blind)"/>';
+ s+='</g><g transform="translate(300 40)"><rect width="580" height="320" fill="#1a171a" stroke="#322d31" stroke-width="8"/>';
+ const pins=[];
+ pol.forEach(p=>{s+='<g transform="translate('+p[0]+' '+p[1]+') rotate('+p[2]+')"><rect width="92" height="112" fill="#d9d4cb"/><rect x="8" y="8" width="76" height="78" fill="#2b2629"/><circle cx="46" cy="44" r="15" fill="#8a7f78"/><path d="M18 86Q46 56 74 86Z" fill="#8a7f78"/><circle cx="46" cy="-2" r="4.5" fill="#d0152f"/></g>';pins.push((p[0]+46)+','+(p[1]-2))});
+ const ord=[0,2,1,3,5,4,0];
+ s+='<polyline points="'+ord.map(i=>pins[i]).join(' ')+'" fill="none" stroke="#d0152f" stroke-width="1.6" opacity=".85"/>';
+ s+='<polygon points="520,70 548,50 576,70 548,104" fill="none" stroke="#d0152f" stroke-width="2" opacity=".8"/><polyline points="'+pins[3]+' 548,50" fill="none" stroke="#d0152f" stroke-width="1.6" opacity=".85"/>';
+ s+='</g><rect y="478" width="1000" height="82" fill="#0f0c0d"/><rect y="478" width="1000" height="3" fill="#2c2629"/>'
+ +'<g transform="translate(360 500) rotate(-5)"><rect width="130" height="58" fill="#3a3033"/><rect x="10" y="10" width="46" height="8" fill="#d0152f"/></g>'
+ +'<g transform="translate(540 512)"><circle r="19" fill="none" stroke="#bdb6ae" stroke-width="4"/><path d="M14 14L40 40" stroke="#bdb6ae" stroke-width="6"/></g>'
+ +'<g><rect x="860" y="470" width="80" height="10" fill="#242023"/><path d="M900 470L930 410L945 418" stroke="#4a4348" stroke-width="5" fill="none"/><polygon points="925,405 985,420 975,440 915,425" fill="#4a4348"/>'
+ +'<polygon class="flick" points="930,432 985,436 1000,560 700,560" fill="url(#cone)"/></g></svg>';
+ return s;
+}
+
+/* screens */
+function tTitle(){return '<section class="scene">'+roomSVG()+'<div class="scene-copy"><div class="kicker">Berkas kasus no. 0412 · Museum Nusantara Mahakarya</div>'
+ +'<h1 class="logo">Mystery Detective:<em>The Counting Case</em></h1>'
+ +'<p class="lede">Berlian Bintang Merah hilang dari museum. Pelaku hanya meninggalkan angka dan teka-teki. Hitung setiap kemungkinan dengan kaidah pencacahan, buka petunjuknya, lalu tunjuk pelakunya.</p>'
+ +'<div class="meta-row"><span>5 level</span><span>'+totalQ+' soal</span><span>6 tersangka</span><span>Materi lengkap</span></div>'
+ +'<div class="btn-row"><button class="btn" data-action="'+(state.started?'resume':'start')+'">'+(state.started?'Lanjutkan Penyelidikan':'Mulai Penyelidikan')+'</button><button class="btn ghost" data-action="materi" data-tab="jumlah">Pelajari Materi</button><button class="btn ghost" data-action="how">Cara Bermain</button></div></div></section>'}
+
+const BRIEF='Pukul 00.12, alarm Museum Nusantara Mahakarya tetap diam. Pukul 00.40, penjaga menemukan vitrin utama kosong. Berlian Bintang Merah, 87 karat, sudah hilang.\n\nDi atas bantalan vitrin tertinggal secarik kertas: "Aku tidak meninggalkan jejak, hanya hitungan. Hitung dengan benar, dan namaku akan terbuka."\n\nAda enam orang yang berada di sekitar museum malam itu. Setiap petunjuk yang kamu buka akan mencoret satu atau lebih nama. Selesaikan lima level, kumpulkan semua petunjuk, lalu tunjuk pelakunya.';
+function tBrief(){return '<section class="screen narrow"><article class="doc"><div class="stamp abs">Sangat Rahasia</div>'
+ +'<div class="doc-head"><span>Berkas kasus no. 0412</span><span>Pencurian berlian</span></div><h2>Laporan Awal Kasus</h2>'
+ +'<div class="facts-row"><div><b>Lokasi</b>Museum Nusantara Mahakarya</div><div><b>Waktu kejadian</b>Dini hari, 00.12 sampai 00.40</div><div><b>Barang hilang</b>Berlian "Bintang Merah"</div><div><b>Penyelidik</b>Anda, Detektif</div></div>'
+ +'<p class="typed" id="typed" data-full="'+E(BRIEF)+'" aria-label="'+E(BRIEF)+'"></p></article>'
+ +'<div class="btn-row"><button class="btn" data-action="accept">Terima Kasus</button><button class="btn ghost" data-action="skiptype">Tampilkan Semua Teks</button></div></section>'}
+
+function tHub(){
+ const solved=state.done.includes(5);
+ let m='';
+ LEVELS.forEach(L=>{const done=state.done.includes(L.n),open=L.n===state.unlocked&&!done,locked=!done&&!open;
+  m+='<div class="mission '+(done?'done':open?'open':'locked')+'"><div class="m-top"><span>Level '+L.n+'</span><span class="st">'+(done?'Selesai':open?'Terbuka':'Terkunci')+'</span></div><h3>'+L.name+'</h3><p>'+L.topic+'</p><div class="diff">'+stars(L.diff)+' '+L.label+'</div>'
+  +(done?'<div class="diff">Skor level: '+state.lvScore[L.n]+'</div>':'')+(open?'<button class="btn" data-action="openlevel" data-n="'+L.n+'">Selidiki</button>':'')+'</div>'});
+ m+='<div class="mission '+(solved?'open':'locked')+'"><div class="m-top"><span>Akhir</span><span class="st">'+(solved?'Terbuka':'Terkunci')+'</span></div><h3>Tentukan Pelaku</h3><p>Pilih satu tersangka berdasarkan semua petunjuk.</p>'+(solved?'<button class="btn" data-action="toaccuse">Ke Ruang Interogasi</button>':'')+'</div>';
+ let notes='';
+ LEVELS.forEach((L,i)=>{const got=state.clues.includes(L.n);notes+=got?'<div class="note" style="--rot:'+(i%2?1.5:-1.5)+'deg"><b>Petunjuk '+L.n+'</b><strong>'+L.clue.t+'</strong><br>'+E(L.clue.d)+'</div>':'<div class="note locked"><b>Petunjuk '+L.n+'</b>Terkunci. Selesaikan level '+L.n+'.</div>'});
+ const left=SUSPECTS.length-state.elim.length;
+ return '<section class="screen"><div class="screen-head"><div><div class="eyebrow">Ruang investigasi</div><h1 class="title-lg">Papan Bukti</h1></div><div class="stats" style="min-width:min(100%,380px)"><div class="stat"><span>Skor</span><b>'+state.score+'</b></div><div class="stat"><span>Petunjuk</span><b>'+state.clues.length+'/5</b></div><div class="stat"><span>Tersangka</span><b>'+left+'</b></div></div></div>'
+ +'<div class="hub"><div class="panel"><h2>Misi dan level</h2><div class="missions">'+m+'</div></div>'
+ +'<div class="board"><svg class="threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="10,8 52,5 92,9 70,48 30,52 10,8"/><polyline points="52,5 30,52"/><polyline points="92,9 30,52"/></svg>'
+ +'<div><h2>Tersangka</h2><div class="suspects">'+SUSPECTS.map(s=>polaroid(s)).join('')+'</div></div><div><h2>Petunjuk terkumpul</h2><div class="notes">'+notes+'</div></div></div></div></section>';
+}
+
+function tIntro(){const L=LEVELS[state.level-1];
+ return '<section class="screen narrow"><article class="doc"><div class="doc-head"><span>Brief misi · level '+L.n+' dari 5</span><span>'+stars(L.diff)+' '+L.label+'</span></div><h2>'+L.name+'</h2><p style="margin-top:6px"><b>Materi:</b> '+L.topic+'</p>'
+ +'<p style="margin-top:14px">'+E(L.brief)+'</p>'
+ +'<div class="facts-row"><div><b>Jumlah soal</b>'+L.qs.length+'</div><div><b>Nyawa</b>3 per level</div><div><b>Poin per soal</b>'+L.base+'</div><div><b>Bonus tanpa salah</b>+'+PERFECT+'</div></div>'
+ +'<div class="doc-head" style="margin-top:6px"><span>Ingat rumus ini</span></div><p style="font-size:17px">'+E(L.formula)+'</p></article>'
+ +'<div class="btn-row"><button class="btn" data-action="begin">Mulai Misi</button><button class="btn ghost" data-action="materi" data-tab="'+L.tab+'">Baca Materi</button><button class="btn ghost" data-action="nav" data-to="hub">Kembali</button></div></section>'}
+
+function livesHTML(){let h='';for(let i=0;i<3;i++)h+='<svg class="'+(i<state.lives?'':'gone')+'" viewBox="0 0 24 24" fill="none" stroke="'+(i<state.lives?'#e8243f':'#9d98a0')+'" stroke-width="2" role="img" aria-label="'+(i<state.lives?'Nyawa':'Nyawa hilang')+'"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21" stroke-linecap="round"/></svg>';return h}
+function tQuiz(){
+ const L=LEVELS[state.level-1],c=state.cur,q=c.q,ans=c.picked!==null,ok=ans&&c.order[c.picked]===q.a;
+ let segs='';for(let i=0;i<L.qs.length;i++)segs+='<span class="seg '+(i<state.qi||(i===state.qi&&ans)?'done':i===state.qi?'cur':'')+'"></span>';
+ const opts=c.order.map((oi,pos)=>{let cls='opt';if(ans){if(oi===q.a)cls+=' right';else if(pos===c.picked)cls+=' wrong';else cls+=' dim'}
+  return '<button class="'+cls+'" data-action="pick" data-pos="'+pos+'"'+(ans?' disabled':'')+' aria-label="Jawaban '+letters[pos]+': '+E(q.o[oi])+'"><span class="ltr">'+letters[pos]+'</span><span class="otx">'+E(q.o[oi])+'</span>'+(ans&&oi===q.a?'<span class="mark">✓</span>':'')+(ans&&pos===c.picked&&oi!==q.a?'<span class="mark">✕</span>':'')+'</button>'}).join('');
+ let fb='';
+ if(ans){fb='<div class="fb '+(ok?'ok':'bad')+'" id="fb" role="status"><div class="fb-h">'+(ok?'Jawaban benar':'Jawaban belum tepat')+'<span>'+(ok?'+'+L.base+' poin':'Jawaban benar: '+letters[c.order.indexOf(q.a)]+'. '+E(q.o[q.a])+(state.lives>0?' · Nyawa tersisa '+state.lives:' · Nyawa habis'))+'</span></div><h4>Pembahasan</h4><p>'+E(q.e)+'</p></div>'}
+ const last=state.qi+1>=L.qs.length;
+ const nextLbl=state.lives<=0?'Lihat Hasil':last?'Selesaikan Level':'Soal Berikutnya';
+ const cls='doc qdoc '+(c.anim||'')+(c.enter?' enter':'');
+ return '<section class="screen narrow"><div class="hud"><div class="hud-l"><span class="lv">Level '+L.n+' · soal '+(state.qi+1)+' dari '+L.qs.length+'</span><b>'+L.name+'</b></div><div class="prog" aria-hidden="true">'+segs+'</div><div class="hud-r"><div class="score"><span>Skor</span><b>'+state.score+'</b></div><div class="lives" aria-label="Nyawa tersisa '+state.lives+'">'+livesHTML()+'</div></div></div>'
+ +'<article class="'+cls+'"><div class="doc-head"><span>Dokumen bukti '+L.n+'.'+(state.qi+1)+'</span><span>'+E(L.topic)+'</span></div><p class="qtext">'+E(q.q)+'</p><div class="opts" role="group" aria-label="Pilihan jawaban">'+opts+'</div></article>'
+ +fb+'<div class="q-actions"><button class="btn ghost" data-action="materi" data-tab="'+L.tab+'">Buka Rumus</button>'+(ans?'<button class="btn" data-action="next" id="nextbtn">'+nextLbl+'</button>':'<span class="sub" style="align-self:center">Tekan A, B, C, atau D di keyboard untuk menjawab.</span>')+'</div></section>';
+}
+
+function tComplete(){const L=LEVELS[state.level-1],st=state.stars[L.n]||1;
+ const outs=L.elim.map(id=>sus(id));
+ const next=L.n===5?'<button class="btn" data-action="toaccuse">Tentukan Pelaku</button>':'<button class="btn" data-action="nav" data-to="hub">Kembali ke Papan Bukti</button>';
+ return '<section class="screen narrow"><div><div class="eyebrow">Level '+L.n+' selesai</div><h1 class="title-lg">'+L.name+'</h1><div class="stars" aria-label="'+st+' dari 3 bintang">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div></div>'
+ +'<div class="stats"><div class="stat"><span>Jawaban benar</span><b>'+state.lvRight+'/'+L.qs.length+'</b></div><div class="stat"><span>Skor level</span><b>'+state.lvScore[L.n]+'</b></div><div class="stat"><span>Bonus</span><b>+'+state.bonus+'</b></div><div class="stat"><span>Skor total</span><b>'+state.score+'</b></div></div>'
+ +'<article class="doc"><div class="doc-head"><span>Petunjuk '+L.n+' dari 5 ditemukan</span><span>Bukti no. '+L.n+'</span></div><h3>'+E(L.clue.t)+'</h3><div class="scan"><p class="reveal">'+E(L.clue.d)+'</p><span class="lens" aria-hidden="true"></span></div><div class="stamp clue-stamp">Petunjuk ditemukan</div></article>'
+ +(outs.length?'<div><div class="eyebrow" style="margin-bottom:12px">Tersangka dicoret</div><div class="out-row">'+outs.map(s=>polaroid(s,{anim:true})).join('')+'</div></div>':'<p class="sub">Petunjuk terakhir tidak mencoret siapa pun. Gabungkan semua petunjuk untuk menentukan pelaku.</p>')
+ +'<div class="btn-row">'+next+'</div></section>'}
+
+function tFail(){const L=LEVELS[state.level-1];
+ return '<section class="screen narrow"><article class="doc"><div class="stamp abs">Gagal</div><div class="doc-head"><span>Level '+L.n+' · '+E(L.name)+'</span><span>Nyawa habis</span></div><h2>Penyelidikan Gagal</h2><p style="margin-top:12px">Jejak pelaku menghilang. Skor level ini dikembalikan ke '+state.lvStart+'. Pelajari lagi materinya, lalu ulangi level dari awal.</p><p style="margin-top:10px"><b>Materi:</b> '+E(L.topic)+'</p><p style="margin-top:6px">'+E(L.formula)+'</p></article>'
+ +'<div class="btn-row"><button class="btn" data-action="begin">Ulangi Level</button><button class="btn ghost" data-action="materi" data-tab="'+L.tab+'">Baca Materi</button><button class="btn ghost" data-action="nav" data-to="hub">Papan Bukti</button></div></section>'}
+
+function tAccuse(){
+ const clueItems=state.clues.map(n=>'<li><b>#'+n+'</b><span><strong>'+E(LEVELS[n-1].clue.t)+'.</strong> '+E(LEVELS[n-1].clue.d)+'</span></li>').join('');
+ const cards=SUSPECTS.map(s=>{const out=state.elim.includes(s.id),sel=state.pick===s.id;
+  return '<button class="sus-card'+(out?' out':'')+(sel?' sel':'')+'" data-action="selectsus" data-id="'+s.id+'" aria-pressed="'+sel+'"><div class="sus-top"><div class="photo">'+avatar(s)+'</div><div><h3>'+E(s.name)+'</h3><p>'+E(s.role)+'</p>'+(out?'<span class="sus-flag">Dicoret</span>':'')+'</div></div>'+facts(s)+'<p style="font-size:14px;color:var(--ash)">'+E(s.desc)+'</p></button>'}).join('');
+ return '<section class="screen"><div><div class="eyebrow">Ruang interogasi</div><h1 class="title-lg">Siapa Pelakunya?</h1><p class="sub" style="margin-top:6px">Baca semua petunjuk, cocokkan dengan berkas tersangka, lalu ajukan satu tuduhan. Tuduhan yang salah mengurangi '+PENALTY+' poin.</p></div>'
+ +'<div class="panel"><h2>Petunjuk terkumpul</h2><ul class="clue-list">'+clueItems+'</ul></div>'
+ +(state.msg?'<div class="alert" role="alert">'+state.msg+'</div>':'')
+ +'<div class="sus-grid">'+cards+'</div>'
+ +'<div class="btn-row"><button class="btn" data-action="accuse"'+(state.pick?'':' disabled')+'>Ajukan Tuduhan</button><button class="btn ghost" data-action="nav" data-to="hub">Kembali ke Papan Bukti</button></div></section>'}
+
+function rank(){const p=state.score/maxScore;return p>=.9?'Detektif Legendaris':p>=.7?'Detektif Senior':p>=.5?'Detektif Junior':'Detektif Magang'}
+function tEnding(){const s=sus(culprit),acc=state.tried?Math.round(state.right/state.tried*100):0;
+ return '<section class="end"><div class="stamp slam">CASE CLOSED!</div><h2>Congratulations, Detective! You have successfully solved the mystery.</h2>'
+ +'<div class="stats" style="width:100%"><div class="stat"><span>Skor akhir</span><b>'+state.score+' / '+maxScore+'</b></div><div class="stat"><span>Peringkat</span><b style="font-size:20px">'+rank()+'</b></div><div class="stat"><span>Akurasi jawaban</span><b>'+acc+'%</b></div><div class="stat"><span>Tuduhan salah</span><b>'+state.wrongAcc+'</b></div></div>'
+ +'<article class="doc"><div class="doc-head"><span>Laporan penutupan kasus no. 0412</span><span>Status: selesai</span></div><h3>Pelaku: '+E(s.name)+', '+E(s.role)+'</h3><p style="margin-top:10px">Laras akhirnya mengaku. Ia memakai kartu stafnya untuk masuk lewat pintu servis, membuka brankas dengan kode yang ia ketahui, lalu membawa Bintang Merah dalam tas peralatan restorasi. Berlian itu ditemukan utuh di dalam kotak pigmen di ruang restorasi.</p><p style="margin-top:10px">Kamu menutup kasus ini dengan menghitung setiap kemungkinan: jalur dengan aturan penjumlahan dan perkalian, kode dengan faktorial, urutan pemeriksaan dengan permutasi, dan barang bukti dengan kombinasi.</p></article>'
+ +'<div class="btn-row" style="justify-content:center"><button class="btn" data-action="again">Main Lagi</button><button class="btn ghost" data-action="materi" data-tab="jumlah">Baca Materi</button></div></section>'}
+const SCREENS={title:tTitle,briefing:tBrief,hub:tHub,intro:tIntro,quiz:tQuiz,complete:tComplete,fail:tFail,accuse:tAccuse,ending:tEnding};
+
+/* render */
+let lastKey='',typingT=null;
+function clearTyping(){if(typingT){clearInterval(typingT);typingT=null}}
+function startTyping(){const el=$('#typed');if(!el)return;const full=el.dataset.full;if(RM){el.textContent=full;return}let i=0;typingT=setInterval(()=>{i+=2;el.textContent=full.slice(0,i);if(i%8===0)Snd.tick();if(i>=full.length){clearTyping()}},20)}
+function render(keep){
+ clearTyping();
+ const f=SCREENS[state.screen]||tTitle;
+ app.innerHTML=f();
+ const key=state.screen+':'+state.level+':'+state.qi;
+ if(!keep||key!==lastKey)window.scrollTo(0,0);
+ lastKey=key;
+ if(state.cur){state.cur.anim='';state.cur.enter=false}
+ const s=state.screen;
+ if(s==='briefing')startTyping();
+ if(state.fresh){
+  if(s==='complete'){state.fresh=false;setTimeout(()=>Snd.clue(),RM?0:900);setTimeout(()=>Snd.stamp(),RM?0:2150)}
+  else if(s==='ending'){state.fresh=false;Snd.win();setTimeout(()=>Snd.stamp(),450)}
+  else if(s==='fail'){state.fresh=false;Snd.fail()}
+ }
+ syncNav();
+}
+function syncNav(){
+ const hub=$('#nb-hub');if(hub)hub.disabled=!state.started;
+ const b=$('#nb-snd');if(b){b.textContent='Suara: '+(Snd.on?'Hidup':'Mati');b.setAttribute('aria-pressed',Snd.on?'true':'false')}
+}
+function go(s,keep){state.screen=s;render(keep)}
+function flash(){const f=$('#flash');if(!f)return;f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+
+/* game logic */
+function prep(){const L=LEVELS[state.level-1];state.cur={q:L.qs[state.qi],order:shuffle([0,1,2,3]),picked:null,anim:'',enter:true}}
+function beginLevel(){state.lives=3;state.qi=0;state.lvWrong=0;state.lvRight=0;state.lvStart=state.score;prep();go('quiz')}
+function pick(pos){
+ const c=state.cur;if(!c||c.picked!==null)return;
+ const L=LEVELS[state.level-1];c.picked=pos;
+ const ok=c.order[pos]===c.q.a;state.tried++;
+ if(ok){state.right++;state.lvRight++;state.score+=L.base;c.anim='pop';Snd.good()}
+ else{state.lives--;state.lvWrong++;c.anim='shake';Snd.bad();flash()}
+ render(true);
+ const fb=$('#fb');if(fb)fb.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});
+}
+function next(){
+ const L=LEVELS[state.level-1];
+ if(state.lives<=0){state.score=state.lvStart;state.fresh=true;go('fail');return}
+ if(state.qi+1<L.qs.length){state.qi++;prep();render()}else completeLevel();
+}
+function completeLevel(){
+ const L=LEVELS[state.level-1];
+ state.bonus=state.lvWrong===0?PERFECT:0;state.score+=state.bonus;
+ state.stars[L.n]=state.lvWrong===0?3:state.lvWrong===1?2:1;
+ state.lvScore[L.n]=state.score-state.lvStart;
+ if(!state.done.includes(L.n))state.done.push(L.n);
+ if(!state.clues.includes(L.n))state.clues.push(L.n);
+ L.elim.forEach(id=>{if(!state.elim.includes(id))state.elim.push(id)});
+ state.unlocked=Math.max(state.unlocked,L.n+1);
+ state.fresh=true;go('complete');
+}
+function accuse(){
+ const id=state.pick;if(!id)return;
+ if(id===culprit){state.msg='';state.fresh=true;go('ending');return}
+ const s=sus(id);state.wrongAcc++;state.score=Math.max(0,state.score-PENALTY);
+ state.msg='<b>Tuduhan ditolak (−'+PENALTY+' poin).</b> '+E(s.name)+' bukan pelakunya. '+E(s.why)+' Periksa kembali petunjukmu.';
+ Snd.bad();flash();render(true);
+}
+
+/* modals */
+function materiHTML(tabId){
+ const tabs=MATERI.map(m=>'<button class="tab" role="tab" data-action="tab" data-tab="'+m.id+'" aria-selected="'+(m.id===tabId)+'">'+m.tab+'</button>').join('')+'<button class="tab" role="tab" data-action="tab" data-tab="ringkasan" aria-selected="'+(tabId==='ringkasan')+'">Ringkasan</button>';
+ let body='';
+ if(tabId==='ringkasan'){
+  body='<h3>Kapan memakai rumus yang mana?</h3><ol><li>Hanya memilih <b>salah satu</b> dari beberapa kelompok? Gunakan <b>penjumlahan</b>.</li><li>Ada <b>tahap berurutan</b> (dan, lalu)? Gunakan <b>perkalian</b>.</li><li>Menyusun atau memilih sebagian unsur dan <b>urutan penting</b>? Gunakan <b>permutasi</b>.</li><li>Memilih sebagian unsur dan <b>urutan tidak penting</b>? Gunakan <b>kombinasi</b>.</li></ol>'
+  +'<h3>Tabel ringkas</h3><div class="table-wrap"><table><thead><tr><th>Konsep</th><th>Kata kunci</th><th>Rumus</th><th>Contoh</th></tr></thead><tbody>'
+  +'<tr><td>Penjumlahan</td><td>atau, salah satu</td><td>m + n</td><td>3 bus atau 2 kereta = 5</td></tr>'
+  +'<tr><td>Perkalian</td><td>dan, lalu, berurutan</td><td>m × n</td><td>3 jaket dan 2 topi = 6</td></tr>'
+  +'<tr><td>Faktorial</td><td>menyusun semua unsur</td><td>n! = n × (n−1) × … × 1</td><td>5! = 120</td></tr>'
+  +'<tr><td>Permutasi</td><td>susunan, urutan penting</td><td>P(n, r) = n!/(n−r)!</td><td>P(6, 3) = 120</td></tr>'
+  +'<tr><td>Kombinasi</td><td>memilih, urutan tidak penting</td><td>C(n, r) = n!/(r!(n−r)!)</td><td>C(8, 3) = 56</td></tr></tbody></table></div>'
+  +'<h3>Hubungan permutasi dan kombinasi</h3><p>P(n, r) = C(n, r) × r!. Contoh: P(8, 3) = 336 dan C(8, 3) = 56, sehingga 56 × 3! = 336. Kombinasi lebih kecil karena susunan yang hanya berbeda urutan dihitung satu kali.</p>'
+  +'<h3>Pertanyaan penolong</h3><p>Jika dua orang saling bertukar posisi dan hasilnya dianggap berbeda (ketua dan wakil, kode 123 dan 321), itu permutasi. Jika hasilnya dianggap sama (anggota tim, dua sidik jari yang dibandingkan), itu kombinasi.</p>';
+ }else{
+  const m=MATERI.find(x=>x.id===tabId)||MATERI[0];
+  body='<div class="kw">'+m.kw.map(k=>'<span>'+k+'</span>').join('')+'</div><div><h3>Rumus</h3><div class="formula">'+m.formula+'<small>'+m.note+'</small></div></div><div><h3>Penjelasan sederhana</h3><p>'+m.explain+'</p></div><div><h3>Contoh soal dan pembahasan</h3><div style="display:grid;gap:12px;margin-top:8px">'
+  +m.ex.map((x,i)=>'<div class="ex"><div class="q">Contoh '+(i+1)+'. '+x.q+'</div><details><summary>Lihat pembahasan</summary><p>'+x.s+'</p></details></div>').join('')+'</div></div>';
+ }
+ return '<div class="mback" data-action="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-label="Materi pembelajaran"><div class="mhead"><h2>Materi Kaidah Pencacahan</h2><button class="mclose" data-action="closemodal" aria-label="Tutup">✕</button></div><div class="tabs" role="tablist">'+tabs+'</div><div class="mbody" id="mbody">'+body+'</div></div></div>';
+}
+function openModal(html){modalRoot.innerHTML=html;document.body.style.overflow='hidden';const c=modalRoot.querySelector('.mclose,.btn');if(c)c.focus()}
+function closeModal(){modalRoot.innerHTML='';document.body.style.overflow='';state.modal=null}
+function openMateri(tab){state.modal='materi';openModal(materiHTML(tab||'jumlah'))}
+function openDossier(id){const s=sus(id),out=state.elim.includes(id);state.modal='dossier';
+ openModal('<div class="mback" data-action="backdrop"><div class="modal sm" role="dialog" aria-modal="true" aria-label="Berkas tersangka"><div class="mhead"><h2>Berkas Tersangka</h2><button class="mclose" data-action="closemodal" aria-label="Tutup">✕</button></div><div class="mbody"><div class="dos"><div class="photo">'+avatar(s)+'</div><div style="display:grid;gap:4px"><h3 style="font:600 22px var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--text)">'+E(s.name)+'</h3><p>'+E(s.role)+', '+s.age+' tahun</p><p style="color:var(--ash);font-size:15px">'+E(s.desc)+'</p></div></div>'+facts(s)+(out?'<div class="alert"><b>Dicoret.</b> '+E(s.why)+'</div>':'<p style="color:var(--ash);font-size:15px">Belum dicoret. Cocokkan berkas ini dengan petunjuk yang kamu temukan.</p>')+'</div></div></div>')}
+function openHow(){state.modal='how';openModal('<div class="mback" data-action="backdrop"><div class="modal sm" role="dialog" aria-modal="true" aria-label="Cara bermain"><div class="mhead"><h2>Cara Bermain</h2><button class="mclose" data-action="closemodal" aria-label="Tutup">✕</button></div><div class="mbody"><ol><li>Selesaikan 5 level berurutan. Tiap level berisi soal pilihan ganda A sampai D.</li><li>Jawaban benar memberi poin. Level yang lebih sulit memberi poin lebih besar. Tanpa salah, kamu dapat bonus +'+PERFECT+'.</li><li>Kamu punya 3 nyawa per level. Jawaban salah mengurangi satu nyawa. Jika habis, level diulang.</li><li>Setiap soal punya pembahasan setelah dijawab, baik benar maupun salah.</li><li>Selesai satu level, petunjuk kasus terbuka dan satu atau lebih tersangka dicoret di Papan Bukti.</li><li>Setelah level 5, tunjuk pelaku. Tuduhan salah mengurangi '+PENALTY+' poin.</li><li>Tombol Materi ada di atas, bisa dibuka kapan saja tanpa kehilangan progres.</li></ol></div><div class="mfoot"><button class="btn" data-action="closemodal">Mengerti</button></div></div></div>')}
+function openConfirm(to){state.modal='confirm';openModal('<div class="mback" data-action="backdrop"><div class="modal sm" role="dialog" aria-modal="true" aria-label="Keluar dari level"><div class="mhead"><h2>Keluar dari level?</h2><button class="mclose" data-action="closemodal" aria-label="Tutup">✕</button></div><div class="mbody"><p>Progres level ini akan dibatalkan dan skor kembali ke '+state.lvStart+'. Kamu bisa mengulangnya dari Papan Bukti.</p></div><div class="mfoot"><button class="btn ghost" data-action="closemodal">Lanjut Bermain</button><button class="btn" data-action="leave" data-to="'+to+'">Keluar</button></div></div></div>')}
+
+function nav(to){
+ if(to==='hub'&&!state.started)return;
+ if(state.screen==='quiz'&&to!=='quiz'){openConfirm(to);return}
+ if(to==='title'||to==='hub'||to==='accuse')go(to);
+}
+
+/* actions */
+function act(a,d,t,e){
+ switch(a){
+  case 'start':state=Object.assign(fresh(),{started:true});go('briefing');break;
+  case 'resume':go(state.done.includes(5)&&state.screen==='title'?'hub':'hub');break;
+  case 'accept':go('hub');break;
+  case 'skiptype':{clearTyping();const el=$('#typed');if(el)el.textContent=el.dataset.full;break}
+  case 'nav':nav(d.to);break;
+  case 'leave':state.score=state.lvStart;closeModal();go(d.to);break;
+  case 'openlevel':{const n=+d.n;if(n===state.unlocked&&n<=5){state.level=n;go('intro')}break}
+  case 'begin':beginLevel();break;
+  case 'pick':pick(+d.pos);break;
+  case 'next':next();break;
+  case 'toaccuse':state.pick=null;state.msg='';go('accuse');break;
+  case 'selectsus':state.pick=d.id;render(true);break;
+  case 'accuse':accuse();break;
+  case 'again':{const snd=Snd.on;state=Object.assign(fresh(),{started:true});go('briefing');break}
+  case 'materi':openMateri(d.tab);break;
+  case 'tab':{modalRoot.innerHTML=materiHTML(d.tab);const c=modalRoot.querySelector('.tab[aria-selected="true"]');if(c)c.scrollIntoView({block:'nearest',inline:'center'});break}
+  case 'dossier':openDossier(d.id);break;
+  case 'how':openHow();break;
+  case 'closemodal':closeModal();break;
+  case 'backdrop':if(e.target===t)closeModal();break;
+  case 'sound':Snd.init();Snd.set(!Snd.on);syncNav();break;
+ }
+}
+document.addEventListener('pointerdown',()=>Snd.init(),{once:true});
+document.addEventListener('keydown',()=>Snd.init(),{once:true});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-action]');if(!t||t.disabled)return;
+ if(t.dataset.action!=='pick'&&t.dataset.action!=='backdrop')Snd.click();
+ act(t.dataset.action,t.dataset,t,e);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&state.modal){closeModal();return}
+ if(state.modal||state.screen!=='quiz'||!state.cur)return;
+ const k=e.key.toLowerCase(),p='abcd'.indexOf(k)>-1?'abcd'.indexOf(k):['1','2','3','4'].indexOf(k);
+ if(state.cur.picked===null&&p>-1)pick(p);
+});
+
+/* boot */
+function start(data){
+ try{if(data&&data.s&&SCREENS[data.s.screen]&&Array.isArray(data.s.done)){state=Object.assign(fresh(),data.s);if(state.cur)state.cur.anim=''}}catch(e){}
+ render();
+}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(function(){return {s:state}})}catch(e){}
+(window.claude&&window.claude.hot&&window.claude.hot.ready)?window.claude.hot.ready(start):start(window.claude&&window.claude.hot&&window.claude.hot.data||{});
+</script>
+
+</body></html>
